@@ -44,8 +44,14 @@ button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-weight:7
  .guide-source{color:#333}
 }
 .note{max-width:980px;margin:22px auto 0;padding:18px 22px;text-align:left;color:#fff;font-size:1.08rem;line-height:1.5;background:rgba(7,16,48,.62);border:1px solid #506bb7;border-radius:12px}.note h2{margin:0 0 10px;text-align:center;color:var(--gold);font-size:1.45rem}.note p{margin:8px 0}
-.modal{position:fixed;inset:0;background:#03091ddd;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal.show{display:flex}
-.dialog{width:min(850px,100%);max-height:92vh;overflow:auto;background:#fff;color:var(--ink);border-radius:18px;padding:clamp(20px,4vw,38px);box-shadow:0 20px 70px #0009;text-align:center;position:relative}
+.modal{position:fixed;inset:0;background:#03091ddd;backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:18px;z-index:10;opacity:0}
+.modal.show{display:flex;animation:modalFadeIn .2s ease-out forwards}
+.dialog{width:min(850px,100%);max-height:92vh;overflow:auto;background:linear-gradient(145deg,#fff 0%,#f4f7ff 100%);color:var(--ink);border:5px solid var(--gold);border-radius:20px;padding:clamp(20px,4vw,38px);box-shadow:0 0 0 5px #193b91,0 24px 90px #000c;text-align:center;position:relative;transform:scale(.08);opacity:0}
+.modal.show .dialog{animation:jeopardyPop 1.15s cubic-bezier(.22,.61,.36,1) 0s both}
+@keyframes modalFadeIn{to{opacity:1}}
+@keyframes jeopardyPop{0%{transform:scale(.025);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes tilePop{0%{transform:scale(.3);filter:brightness(1.8);box-shadow:0 0 0 8px var(--gold),0 0 38px #ffd34e}100%{transform:scale(1);filter:brightness(1.15);box-shadow:0 4px 0 #080f2b}}
+.cell.pop-selected{position:relative;z-index:2;animation:tilePop .95s cubic-bezier(.22,.61,.36,1) 0s both}
 .value{display:inline-block;background:#fff0bd;color:#6b4a00;padding:7px 15px;border-radius:99px;font-weight:900;margin-bottom:14px}
 .question{font-size:clamp(1.35rem,3vw,2.25rem);line-height:1.3;font-weight:800;margin:5px auto 20px}
 .answer{display:none;background:#eaf7f0;border-left:5px solid var(--green);padding:16px;border-radius:10px;text-align:left;margin:16px 0;font-size:1.08rem;line-height:1.5}
@@ -180,6 +186,11 @@ function buildBoard(){
 }
 function openClue(ci,ri,btn){
  current={ci,ri,points:(ri+1)*100,btn,key:ci+'-'+ri};
+ // Pop the selected dollar tile and expand the clue card from its position.
+ btn.classList.remove('pop-selected');
+ void btn.offsetWidth;
+ btn.classList.add('pop-selected');
+ window.setTimeout(()=>btn.classList.remove('pop-selected'),500);
  const c=categories[ci].clues[ri];
  document.getElementById('value').textContent=categories[ci].name+' • '+current.points+' POINTS';
  document.getElementById('question').textContent=c[0]+': '+c[1];
@@ -187,7 +198,16 @@ function openClue(ci,ri,btn){
  document.getElementById('answer').classList.remove('show');
  document.getElementById('reveal').style.display='inline-block';
  const a=document.getElementById('source');a.href=c[3];a.style.display='block';
- document.getElementById('modal').classList.add('show');
+ const modal=document.getElementById('modal');
+ const dialog=modal.querySelector('.dialog');
+ const tile=btn.getBoundingClientRect();
+ const card=dialog.getBoundingClientRect();
+ dialog.style.transformOrigin=
+  (tile.left+tile.width/2-card.left)+'px '+
+  (tile.top+tile.height/2-card.top)+'px';
+ modal.classList.remove('show');
+ void modal.offsetWidth;
+ modal.classList.add('show');
 }
 function revealAnswer(){document.getElementById('answer').classList.add('show');document.getElementById('reveal').style.display='none'}
 function setMode(next){
